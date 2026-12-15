@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Language of Love</title>
+<meta name="claude:search" content="An animated 3D flower made of 22,186 glowing particles. Words for I love you in dozens of languages fly in, a pink bud grows on a green stem, opens into a rose, and a quote appears. Dark background, pink and mint glow. Similar to a Three.js particle flower or a generative love poem.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#05030a;--pink:#ff6f9c;--mint:#5df2b0;--ink:#f6e9ef;--dim:#8d7f93;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:'Space Grotesk',system-ui,sans-serif;overflow:hidden}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+#hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 16px);left:18px;line-height:1.1}
+#hud small{display:block;color:var(--dim);font-size:12px;margin-top:10px}
+#hud b{font-size:30px;font-weight:700}#hud span{color:var(--dim);font-size:13px}
+#q{position:fixed;left:0;right:0;bottom:15%;padding:0 24px;text-align:center;font:italic 500 clamp(20px,4.6vw,30px)/1.35 'Cormorant Garamond',Georgia,serif;opacity:0;pointer-events:none}
+#tabs{position:fixed;left:18px;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:16px;align-items:center;font-size:12px;color:var(--dim)}
+#tabs i{font-style:normal;display:flex;align-items:center;gap:6px}
+#tabs i::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--dim);opacity:.5}
+#tabs i.on{color:var(--ink)}#tabs i.on::before{background:var(--pink);opacity:1;box-shadow:0 0 8px var(--pink)}
+#clk{margin-left:auto;font-style:normal}
+#re{position:fixed;right:18px;top:calc(env(safe-area-inset-top,0px) + 16px);display:none;background:none;border:1px solid var(--dim);color:var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}
+#re:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+#go{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:var(--bg);text-align:center;padding:24px;transition:opacity .9s}
+#go.off{opacity:0;pointer-events:none}
+#go div{font-size:46px;color:var(--pink);text-shadow:0 0 24px var(--pink);animation:beat 1.4s ease-in-out infinite}
+#go p{margin:0;font:italic 500 clamp(24px,6vw,34px)/1.3 'Cormorant Garamond',Georgia,serif}
+#gb{background:var(--pink);color:#2a0a16;border:0;border-radius:999px;padding:12px 28px;font:700 16px 'Space Grotesk',system-ui,sans-serif;cursor:pointer;box-shadow:0 0 28px rgba(255,111,156,.45)}
+#gb:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+#big{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);padding:0 20px;text-align:center;opacity:0;pointer-events:none}
+#bt{font:italic 500 clamp(34px,10vw,78px)/1.15 'Cormorant Garamond',Georgia,serif;color:#fff;text-shadow:0 0 22px var(--pink),0 0 50px var(--pink)}
+#cy{margin-top:20px;min-height:1.4em;font:500 clamp(22px,5.6vw,36px)/1.3 'Space Grotesk',system-ui,sans-serif;color:var(--mint);text-shadow:0 0 14px var(--mint)}
+@keyframes beat{50%{transform:scale(1.18)}}
+@media (prefers-reduced-motion:reduce){#go div{animation:none}}
+</style>
+</head>
+<body>
+<div id="hud"><small>sentences</small><b id="s">0</b><span id="st"> / 22,186</span><small>languages</small><b id="l">0</b><span id="lt"></span></div>
+<div id="go"><div>♥</div><p id="gt"></p><button id="gb" type="button">Tap to open</button></div>
+<div id="big"><div id="bt">I Love You sooooooooooo muchhhhhhh ♥️</div><div id="cy"></div></div>
+<button id="re" type="button">Replay</button>
+<div id="q">Love has no language,<br>yet every language knows how to express it.</div>
+<div id="tabs"><i id="t0">bud</i><i id="t1">stem</i><i id="t2">bloom</i><i id="t3">quote</i><i id="clk">00:00</i></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// [language, text] - add more pairs here; the languages counter follows this list
+const F=[["Hindi","मुझे तुमसे प्यार है"],["English","I love you"],["Rajasthani","म्हैं थांनै प्रेम करूं छूं"],["Gujarati","હું તને પ્રેમ કરું છું"],["Marathi","माझं तुझ्यावर प्रेम आहे"]];
+const W=[...F,["Spanish","Te quiero"],["Kannada","ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ"],["Odia","ମୁଁ ତୁମକୁ ଭଲ ପାଏ"],["Assamese","মই তোমাক ভাল পাওঁ"],["French","Je t’aime"],["German","Ich liebe dich"],["Italian","Ti amo"],["Portuguese","Eu te amo"],["Dutch","Ik hou van je"],["Swedish","Jag älskar dig"],["Polish","Kocham cię"],["Russian","Я тебя люблю"],["Greek","Σ’ αγαπώ"],["Turkish","Seni seviyorum"],["Arabic","أحبك"],["Hebrew","אני אוהב אותך"],["Bengali","আমি তোমাকে ভালোবাসি"],["Urdu","مجھے تم سے محبت ہے"],["Tamil","நான் உன்னை காதலிக்கிறேன்"],["Telugu","నేను నిన్ను ప్రేమిస్తున్నాను"],["Malayalam","ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു"],["Punjabi","ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ"],["Nepali","म तिमीलाई माया गर्छु"],["Thai","ฉันรักคุณ"],["Vietnamese","Anh yêu em"],["Indonesian","Aku cinta kamu"],["Korean","사랑해요"],["Japanese","愛してる"],["Chinese","我爱你"],["Swahili","Nakupenda"],["Zulu","Ngiyakuthanda"],["Finnish","Minä rakastan sinua"],["Hungarian","Szeretlek"],["Czech","Miluji tě"],["Irish","Tá grá agam duit"],["Welsh","Rwy’n dy garu di"],["Maori","Aroha ana ahau ki a koe"],["Tagalog","Mahal kita"]];
+const N=22186,NS=3200,NL=800,NC=900,NP=N-NS-NL-NC,$=id=>document.getElementById(id);
+const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+$('lt').textContent=' / '+W.length;
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(50,1,.05,60),G=new THREE.Group();S.add(G);
+
+// ---- flower particles: every point is one written sentence ----
+const pos=new Float32Array(N*3),bud=new Float32Array(N*3),col=new Float32Array(N*3),at=new Float32Array(N);
+const pk=new THREE.Color('#ff6f9c'),pl=new THREE.Color('#ffc2d4'),gn=new THREE.Color('#5df2b0');
+let i=0;const put=(p,b,c,t)=>{pos.set(p,i*3);bud.set(b,i*3);col.set([c.r,c.g,c.b],i*3);at[i++]=t};
+// rose: 5 rings of petals (3,5,7,8,9). Inner petals stand upright and cupped, outer ones tilt open and curl at the tip
+const JN=5,CN=[3,5,7,8,9],R0=[.06,.16,.28,.42,.56],LP=[.55,.7,.85,.95,1],AL=[8,28,48,66,80].map(d=>d*Math.PI/180),Y0=[.35,.25,.15,.06,0],WT=[.08,.14,.2,.26,.32],SC=.78,deep=new THREE.Color('#d6336c');
+for(let k=0;k<NP;k++){
+  let j=0,z=Math.random();while(j<JN-1&&z>WT[j]){z-=WT[j];j++}
+  const s=Math.pow(Math.random(),.8),sh=Math.pow(Math.sin(Math.PI*(.1+.8*s)),.5),w=(Math.random()*2-1)*sh,al=AL[j],f=al/1.4;
+  const th=(Math.floor(Math.random()*CN[j])/CN[j])*6.2832+j*.7+w*(Math.PI/CN[j])*1.5*(.55+.45*s);
+  const rip=1+.04*Math.sin(8*w+j);
+  const r=(R0[j]+LP[j]*Math.sin(al)*s+.25*LP[j]*s*s*s*f)*rip*SC;
+  const y=(Y0[j]+LP[j]*Math.cos(al)*s-.18*LP[j]*s*s*s*f+.05*w*w*s)*SC;
+  const rb=(.1+.09*j)*(.35+.9*Math.sin(Math.PI*(.1+.8*s)))*rip,yb=.05+(1+.08*j)*s*.9;
+  put([r*Math.cos(th),y,r*Math.sin(th)],[rb*Math.cos(th),yb,rb*Math.sin(th)],deep.clone().lerp(pk,Math.pow(s,.7)).lerp(pl,Math.random()*.5*s*s),.08+.92*Math.pow((j+s*.7)/JN,.8));
+}
+for(let k=0;k<NC;k++){const t=Math.random(),a=Math.random()*6.2832,r=(.07+.34*Math.pow(t,.7))*SC,p=[r*Math.cos(a),(-.34+.34*t)*SC,r*Math.sin(a)];put(p,p,gn.clone().lerp(pl,.1*Math.random()),.1+.1*(1-t))}
+const sx=h=>.3*Math.sin(h*2.4);
+for(let k=0;k<NS;k++){
+  const h=Math.random(),a=Math.random()*6.2832,w=.04*(1.1-.4*h),p=[sx(h)+w*Math.cos(a),-3.3*h,w*Math.sin(a)];
+  put(p,p,gn.clone().lerp(pl,Math.random()*.15),.05+.25*(1-h));
+}
+for(let k=0;k<NL;k++){
+  const s=k<NL/2?1:-1,t=Math.random(),w=Math.random()-.5,h=s>0?.45:.6,p=[sx(h)+s*(.1+.75*t),-3.3*h-.25*Math.sin(t*3),w*.28*Math.sin(Math.PI*t)];
+  put(p,p,gn,.2+.2*t);
+}
+const g=new THREE.BufferGeometry();
+g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aBud',new THREE.BufferAttribute(bud,3));
+g.setAttribute('aCol',new THREE.BufferAttribute(col,3));g.setAttribute('aT',new THREE.BufferAttribute(at,1));
+const U={uProg:{value:0},uBloom:{value:0},uPx:{value:1},uT:{value:0}};
+const P=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+vertexShader:`uniform float uProg,uBloom,uPx,uT;attribute vec3 aBud,aCol;attribute float aT;varying vec3 vC;
+void main(){vec3 p=mix(aBud,position,uBloom);p.x+=sin(uT*.7+p.y*3.)*.012*(1.-uBloom);vec4 mv=modelViewMatrix*vec4(p,1.);
+gl_PointSize=step(aT,uProg)*uPx/-mv.z;vC=aCol;gl_Position=projectionMatrix*mv;}`,
+fragmentShader:`varying vec3 vC;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(vC,.8*(1.-d));}`}));
+P.frustumCulled=false;G.add(P);
+
+// ---- flying words ----
+const mk=(t,c)=>{const k=document.createElement('canvas');k.width=512;k.height=96;const x=k.getContext('2d');x.font='600 56px "Cormorant Garamond",Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.shadowColor=c;x.shadowBlur=14;x.fillStyle=c;x.fillText(t,256,48);return new THREE.CanvasTexture(k)};
+const cs=['#ff8fb3','#ffd1df','#7bf5c0','#f6e9ef'],SP=[];
+for(let k=0;k<90;k++){
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:mk((k<30?F[k%F.length]:W[k%W.length])[1],cs[k%4]),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})),sc=.7+Math.random()*1.1+(k<30?.5:0),a=Math.random()*6.28,b=Math.random()*3.14-1.57,d=4+Math.random()*5;
+  s.scale.set(sc*2,sc*.375,1);
+  s.userData={d0:k<30?5+Math.random()*15:Math.random()*15,a0:new THREE.Vector3(Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b)).multiplyScalar(d),t0:new THREE.Vector3((Math.random()-.5)*1.6,Math.random()*1.1,(Math.random()-.5)*1.6)};
+  S.add(s);SP.push(s);
+}
+
+// ---- camera path: [time, cam x,y,z, look x,y,z] ----
+const KF=[[0,0,-.4,6.2,0,-1.2,0],[7,0,-.2,5.2,0,-.3,0],[10,0,1.1,1.7,0,.35,0],[15,0,.9,2.4,0,.2,0],[20,0,.2,5,0,-.4,0],[26,0,-.5,7.2,0,-1.1,0]];
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;let t0=null;
+function rs(){const w=innerWidth,h=innerHeight;R.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix();U.uPx.value=.038*h*R.getPixelRatio()/(2*Math.tan(25*Math.PI/180))}
+addEventListener('resize',rs);rs();
+const NAME='';$('gt').textContent=NAME?'For '+NAME:'A little something for you';
+$('gb').onclick=()=>{$('go').className='off';t0=performance.now()};
+$('re').onclick=()=>{t0=performance.now()};
+const v=new THREE.Vector3();
+function frame(now){
+  const T=rm?26:t0==null?0:Math.min(27,(now-t0)/1000),pr=sm(0,1,T/10.5);
+  U.uProg.value=pr;U.uBloom.value=sm(5,11,T);U.uT.value=T;G.rotation.y=T*.22;
+  let j=0;while(j<KF.length-2&&T>KF[j+1][0])j++;
+  const A=KF[j],B=KF[j+1],q=sm(A[0],B[0],T),m=n=>A[n]+(B[n]-A[n])*q;
+  C.position.set(m(1),m(2),m(3));C.lookAt(m(4),m(5),m(6));
+  for(const s of SP){const d=s.userData,f=(T-d.d0)/3.5;
+    if(rm||f<0||f>1){s.visible=false;continue}
+    s.visible=true;s.position.lerpVectors(d.a0,d.t0,sm(0,1,f));s.material.opacity=Math.sin(Math.PI*f)*.9}
+  R.render(S,C);
+  $('s').textContent=Math.round(N*pr).toLocaleString('en-US');$('l').textContent=Math.round(W.length*pr);
+  $('q').style.opacity=sm(22,24.5,T);
+  $('big').style.opacity=rm?1:sm(9.5,11.5,T)*(1-sm(19.5,21.5,T));
+  $('cy').textContent=F[Math.floor(Math.max(0,T-10)/1.6)%F.length][1];
+  const st=T<3.5?0:T<6.5?1:T<21?2:3;for(let n=0;n<4;n++)$('t'+n).className=n<=st?'on':'';
+  $('clk').textContent='00:'+String(Math.floor(T)).padStart(2,'0');
+  $('re').style.display=T>=27?'block':'none';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
